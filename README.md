@@ -58,7 +58,7 @@
 После установки Python:
 
 ```bash
-python3 vanya_mobile_1_1.py
+python3 vanya_mobile.py
 ```
 
 Vanya OS Mobile хранит свои настройки и данные в:

@@ -2,11 +2,11 @@
 
 import os
 import platform
-import sys
+import random
 from datetime import datetime
 
 APP_NAME = "VANYA OS MOBILE EDITION"
-VERSION = "1.0"
+VERSION = "1.1"
 
 
 def clear_screen():
@@ -66,14 +66,69 @@ def games():
     choice = input("\nВыбери игру: ").strip()
 
     if choice == "1":
-        print("\n🚧 Игра пока в разработке!")
+        rock_paper_scissors()
     elif choice == "2":
-        print("\n🚧 Игра пока в разработке!")
+        guess_number()
     elif choice != "3":
         print("\nНеизвестная игра.")
 
     if choice != "3":
         pause()
+
+
+def rock_paper_scissors():
+    choices = {"1": "Камень", "2": "Ножницы", "3": "Бумага"}
+    wins = {("Камень", "Ножницы"), ("Ножницы", "Бумага"), ("Бумага", "Камень")}
+
+    while True:
+        print("\n1 - Камень")
+        print("2 - Ножницы")
+        print("3 - Бумага")
+        print("4 - Назад")
+        choice = input("\nТвой выбор: ").strip()
+
+        if choice == "4":
+            break
+        if choice not in choices:
+            print("Выбери число от 1 до 4.")
+            continue
+
+        player = choices[choice]
+        computer = random.choice(list(choices.values()))
+        print(f"\nТы: {player}")
+        print(f"Компьютер: {computer}")
+
+        if player == computer:
+            print("Ничья!")
+        elif (player, computer) in wins:
+            print("Ты победил! 🎉")
+        else:
+            print("Компьютер победил!")
+
+
+def guess_number():
+    number = random.randint(1, 20)
+    attempts = 5
+
+    print("\nЯ загадал число от 1 до 20.")
+    print(f"У тебя {attempts} попыток.")
+
+    for attempt in range(1, attempts + 1):
+        try:
+            guess = int(input(f"\nПопытка {attempt}: ").strip())
+        except ValueError:
+            print("Введите целое число.")
+            continue
+
+        if guess == number:
+            print(f"Верно! Загаданное число — {number}.")
+            return
+        if guess < number:
+            print("Больше!")
+        else:
+            print("Меньше!")
+
+    print(f"\nПопытки закончились. Это было число {number}.")
 
 
 def calculator():
