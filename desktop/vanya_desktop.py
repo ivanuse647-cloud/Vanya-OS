@@ -337,6 +337,9 @@ class VanyaDesktop(tk.Tk):
         self._wallpaper_size=None
         self._shadow_cache={}
         self.desktop.bind("<Configure>",self._on_desktop_resize,add="+")
+        self._hovered_icon = None
+        self.desktop.bind("<Motion>", self._desktop_icon_motion, add="+")
+        self.desktop.bind("<Leave>", self._desktop_icon_leave, add="+")
         self.dock=tk.Frame(self,bg="#151a21",height=70,bd=0,highlightthickness=0); self.dock.pack(side="bottom",fill="x"); self.dock.pack_propagate(False)
         self.build_windows10_taskbar()
         self.bind("<Command-space>",lambda e:self.vanya_search()); self.bind("<Control-space>",lambda e:self.vanya_search())
@@ -856,7 +859,7 @@ class VanyaDesktop(tk.Tk):
         try:
             data={}
             for tag, *_ in getattr(self,'icon_tags',[]):
-                ids=self.desktop.find_withtag(tag)
+                ids=self.desktop.find_withtag(f"{tag}_glyph")
                 if ids:
                     x,y=self.desktop.coords(ids[0])
                     data[tag]=[round(x,1),round(y,1)]
@@ -864,13 +867,16 @@ class VanyaDesktop(tk.Tk):
         except Exception:
             pass
     def icon(self,row,col,emoji,title,cmd):
-        # Иконки прозрачные и теперь свободно перетаскиваются по рабочему столу.
         tag=f"desktop_icon_{len(getattr(self,'icon_tags',[]))}"
         if not hasattr(self,'icon_tags'): self.icon_tags=[]
         self.icon_tags.append((tag,row,col))
         x=y=0
-        self.desktop.create_text(x,y,text=emoji,font=("Arial",30),fill=TEXT,anchor="center",tags=("desktop_icon",tag))
-        self.desktop.create_text(x,y+34,text=title,font=("Arial",11,"bold"),fill="white",anchor="center",tags=("desktop_icon",tag))
+        self.desktop.create_rectangle(x-48,y-30,x+48,y+54,fill="#17202a",outline="#334252",
+                                      width=1,tags=("desktop_icon",tag,f"{tag}_tile"))
+        self.desktop.create_text(x,y-2,text=emoji,font=("Arial",30),fill=TEXT,anchor="center",
+                                 tags=("desktop_icon",tag,f"{tag}_glyph"))
+        self.desktop.create_text(x,y+36,text=title,font=("Arial",10,"bold"),fill="white",anchor="center",
+                                 tags=("desktop_icon",tag,f"{tag}_label"))
         # На macOS Tk иногда теряет одиночный ButtonRelease у Canvas при
         # работе с trackpad. Поэтому оставляем drag, но добавляем надёжный
         # Double-Button-1 и обработчик клика самого Canvas.
@@ -878,9 +884,25 @@ class VanyaDesktop(tk.Tk):
         self.desktop.tag_bind(tag,"<B1-Motion>",lambda e,t=tag:self._icon_drag_motion(e,t))
         self.desktop.tag_bind(tag,"<ButtonRelease-1>",lambda e,t=tag,c=cmd:self._icon_drag_end(e,t,c))
         self.desktop.tag_bind(tag,"<Double-Button-1>",lambda e,c=cmd:self._open_desktop_icon(c))
-        self.desktop.tag_bind(tag,"<Enter>",lambda e:self._icon_hover(tag,True))
-        self.desktop.tag_bind(tag,"<Leave>",lambda e:self._icon_hover(tag,False))
         self.position_icons()
+    def _desktop_icon_motion(self,event):
+        hovered=None
+        for item in reversed(self.desktop.find_overlapping(event.x,event.y,event.x,event.y)):
+            hovered=next((tag for tag in self.desktop.gettags(item) if tag.startswith("desktop_icon_")),None)
+            if hovered:
+                break
+        if hovered != self._hovered_icon:
+            if self._hovered_icon is not None:
+                self._icon_hover(self._hovered_icon,False)
+            self._hovered_icon=hovered
+            if hovered is not None:
+                self._icon_hover(hovered,True)
+    def _desktop_icon_leave(self,_event=None):
+        if self._hovered_icon is not None:
+            self._icon_hover(self._hovered_icon,False)
+            self._hovered_icon=None
+        if not self.icon_drag_state:
+            self.desktop.config(cursor="")
     def _open_desktop_icon(self, cmd):
         """Надёжный запуск иконки рабочего стола, включая macOS/trackpad."""
         try:
@@ -890,7 +912,7 @@ class VanyaDesktop(tk.Tk):
             except Exception: pass
 
     def _icon_drag_start(self,event,tag,cmd):
-        ids=self.desktop.find_withtag(tag)
+        ids=self.desktop.find_withtag(f"{tag}_glyph")
         if not ids: return
         x,y=self.desktop.coords(ids[0])
         self.icon_drag_state[tag]={"start_x":event.x,"start_y":event.y,"x":x,"y":y,"moved":False,"cmd":cmd}
@@ -903,9 +925,9 @@ class VanyaDesktop(tk.Tk):
         if not state["moved"]: return
         x=max(45,min(self.desktop.winfo_width()-45,state["x"]+dx))
         y=max(45,min(self.desktop.winfo_height()-80,state["y"]+dy))
-        ids=self.desktop.find_withtag(tag)
-        for idx,item in enumerate(ids):
-            self.desktop.coords(item,x,y+(34 if idx==1 else 0))
+        self.desktop.coords(f"{tag}_tile",x-48,y-30,x+48,y+54)
+        self.desktop.coords(f"{tag}_glyph",x,y-2)
+        self.desktop.coords(f"{tag}_label",x,y+36)
     def _icon_drag_end(self,event,tag,cmd):
         state=self.icon_drag_state.pop(tag,None)
         self.desktop.config(cursor="hand2")
@@ -915,8 +937,11 @@ class VanyaDesktop(tk.Tk):
         else:
             try: cmd()
             except Exception: pass
+        self.desktop.config(cursor="hand2" if self._hovered_icon == tag else "")
     def _icon_hover(self,tag,on):
-        self.desktop.itemconfigure(tag,fill=(ACCENT if on else "white"))
+        self.desktop.itemconfigure(f"{tag}_tile",fill=("#283442" if on else "#17202a"),
+                                   outline=("#64758a" if on else "#334252"))
+        self.desktop.itemconfigure(f"{tag}_label",fill=(ACCENT if on else "white"))
         if tag not in getattr(self, "icon_drag_state", {}): self.desktop.config(cursor="hand2" if on else "")
     def position_icons(self):
         self.update_idletasks()
@@ -930,9 +955,9 @@ class VanyaDesktop(tk.Tk):
                 x=max(45,min(width-45,x))
             else:
                 x=col*cell_w+cell_w/2; y=start_y+row*118
-            ids=self.desktop.find_withtag(tag)
-            for idx,item in enumerate(ids):
-                self.desktop.coords(item,x,y+(34 if idx==1 else 0))
+            self.desktop.coords(f"{tag}_tile",x-48,y-30,x+48,y+54)
+            self.desktop.coords(f"{tag}_glyph",x,y-2)
+            self.desktop.coords(f"{tag}_label",x,y+36)
     def apply_desktop_mods(self):
         """Apply enabled Vanya OS .txt mods to the graphical desktop."""
         try:
