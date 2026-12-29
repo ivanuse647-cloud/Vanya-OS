@@ -4,6 +4,10 @@
 
 Проект включает классическую desktop-версию и **Vanya OS Mobile Edition** для Android + Termux.
 
+## Загрузочный UEFI-прототип
+
+В `uefi-prototype/` находится отдельный экспериментальный прототип Vanya OS на Rust, который загружается через UEFI в виртуальной машине. Инструкция и ссылка на готовый образ для UTM — в [README прототипа](uefi-prototype/README.md).
+
 ## ✨ Возможности Vanya OS Desktop
 
 - 🖥️ Собственный рабочий стол
