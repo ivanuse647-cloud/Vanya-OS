@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+/uefi-prototype/target/
+/uefi-prototype/build/
+/uefi-prototype/dist/
+/desktop/users/
+/desktop/notes/
+/desktop/mods/
+/desktop/servers/
+/desktop/vanya_trash/
+/desktop/vanya_apps/
+/desktop/backups/
+/desktop/sandbox/
+/desktop/secret_files/
+/desktop/taskbar_pins.json
+/desktop/vanya_theme.json
+/desktop/vanya_settings.txt

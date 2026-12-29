@@ -1,12 +1,18 @@
-# 🐍 Vanya OS
+# Vanya OS
 
-**Vanya OS** — Python-десктоп с приложениями, играми, системными инструментами и собственным интерфейсом.
+Vanya OS — проект оболочки на Python с настольной версией, мобильной версией для Termux и отдельным экспериментом с UEFI-загрузкой.
 
-Проект включает классическую desktop-версию и **Vanya OS Mobile Edition** для Android + Termux.
+## Desktop
 
-## Загрузочный UEFI-прототип
+Исходники графической версии находятся в `desktop/`. Нужен Python 3.10+ с Tkinter.
 
-В `uefi-prototype/` находится отдельный экспериментальный прототип Vanya OS на Rust, который загружается через UEFI в виртуальной машине. Инструкция и ссылка на готовый образ для UTM — в [README прототипа](uefi-prototype/README.md).
+```bash
+python3 desktop/vanya_desktop.py
+```
+
+На Windows можно запустить `desktop/Vanya_OS_Windows.bat`; на macOS — `desktop/Vanya_OS.command`; на Linux — `desktop/Vanya_OS_Linux.sh`.
+
+Pillow необязателен: без него приложение использует встроенное масштабирование Tk.
 
 ## ✨ Возможности Vanya OS Desktop
 
@@ -24,140 +30,54 @@
 - 📌 Панель задач
 - 🧰 Большой набор дополнительных функций
 
-## 📱 Vanya OS Mobile Edition
+## Mobile Edition
 
 Мобильная версия работает на **Android через Termux и Python**.
 
-### 🚀 Vanya OS Mobile 1.1
+### Vanya OS Mobile 1.1
 
-В версии 1.1 появились:
+Сейчас мобильная версия включает просмотр файлов текущей папки, заметки, две простые игры, калькулятор, системную информацию и меню настроек. Vanya Terminal передаёт команды операционной системе через `os.system`; используй его только с командами, которым доверяешь. Магазин пока заглушка.
 
-- 🎨 4 темы: Neon, Ocean, Sun и Matrix
-- 👤 Профиль пользователя
-- 🔒 PIN-код и экран блокировки
-- 🔋 Информация о батарее через Termux:API
-- 🐍 Vanya Python IDE
-- 🧩 Пользовательские Python-приложения
-- 🛒 Vanya Store
-- 📝 Улучшенные заметки
-- 🎮 Vanya Arcade
-- 🧠 Игра «Ваня Память»
-- 📁 Улучшенный файловый менеджер
-- 💻 Vanya Terminal
-- 🛠️ Информация о системе
-- 💾 Информация о диске
-- ⚙️ Сохранение настроек
-- 🧰 Список всех функций
-- ✨ Новое оформление меню
-
-### 📱 Запуск на Android
+### Запуск на Android / Termux
 
 Для мобильной версии нужен:
 
 - Android
 - Termux
 - Python 3
-- Для функции батареи — Termux:API
 
-После установки Python:
+После установки Python запусти из корня репозитория:
 
 ```bash
 python3 vanya_mobile.py
 ```
 
-Vanya OS Mobile хранит свои настройки и данные в:
+Заметки мобильной версии сохраняются в `vanya_notes.txt` в текущей папке.
 
-```text
-~/.vanya_mobile/
-```
+## Тесты
 
-Пользовательские Python-приложения находятся в:
-
-```text
-~/.vanya_mobile/apps/
-```
-
-## 🐍 Требования
-
-### Desktop
-
-- Python 3.10+
-- Windows / macOS / Linux
-
-### Mobile
-
-- Android
-- Termux
-- Python 3
-
-## ▶️ Запуск Desktop
-
-### Windows
-
-```text
-Vanya_OS_Windows.bat
-```
-
-или:
+Тесты мобильной версии запускаются из корня репозитория:
 
 ```bash
-py vanya_desktop.py
+python3 -m unittest discover -s tests -v
 ```
 
-### macOS
+## Экспериментальный UEFI-прототип
+
+`uefi-prototype/` — отдельный небольшой Rust UEFI-прототип, **не полноценная операционная система**. Совместимость с UTM пока экспериментальная; если виртуальная машина открывает UEFI Shell, загрузчик ещё не стартовал. Подробности и образ — в [README прототипа](uefi-prototype/README.md).
+
+## Структура проекта
 
 ```text
-Vanya_OS.command
+Vanya-OS/
+├── desktop/             # графическая Desktop-версия и её ресурсы
+├── tests/               # проверки Mobile Edition
+├── uefi-prototype/      # экспериментальный UEFI-прототип на Rust
+├── Vanya_OS_GitHub_Lite.zip # исходный архивный пакет
+└── vanya_mobile.py      # версия для Android / Termux
 ```
 
-или:
-
-```bash
-python3 vanya_desktop.py
-```
-
-### Linux
-
-```bash
-./Vanya_OS_Linux.sh
-```
-
-или:
-
-```bash
-python3 vanya_desktop.py
-```
-
-## 📂 Структура проекта
-
-```text
-Vanya OS/
-├── vanya_desktop.py
-├── vanya_os.py
-├── vanya_classic.py
-├── Vanya_OS_Windows.bat
-├── Vanya_OS.command
-├── Vanya_OS_Linux.sh
-├── wallpaper.png
-├── desktop_icons.json
-├── mods/
-├── notes/
-├── users/
-├── vanya_apps/
-├── eaglercraft/
-└── Mobile/
-    └── vanya_mobile_1_1.py
-```
-
-## 🌐 Eaglercraft
-
-Большой HTML-файл Eaglercraft не включён в публичную GitHub-версию из-за ограничения размера файлов GitHub.
-
-В папке `eaglercraft/` находится информация о том, куда можно поместить соответствующий HTML-файл.
-
-Учитывайте лицензии и права авторов стороннего контента.
-
-## 📜 Лицензия
+## Лицензия
 
 Проект распространяется под **MIT License**.
 
@@ -165,6 +85,4 @@ Vanya OS/
 
 ---
 
-⭐ Если тебе нравится Vanya OS — поставь звезду репозиторию!
-
-🐍 **Vanya OS — маленькая ОС, созданная на Python.**
+Vanya OS — проект оболочки, а не полноценная ОС на базе собственного ядра.
