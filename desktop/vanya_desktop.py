@@ -21,7 +21,7 @@ except Exception:
     HAVE_PIL = False
 
 APP_DIR = Path(__file__).resolve().parent
-VANYA_VERSION = "27.1"
+VANYA_VERSION = "28.0-preview"
 USER_DATA_DIR = APP_DIR / "users"
 USER_DATA_DIR.mkdir(exist_ok=True)
 USER_DB = USER_DATA_DIR / "users.json"
@@ -304,7 +304,7 @@ class InternalWindow(tk.Frame):
         self.desktop.desktop.coords(self.item,nx,ny)
 class VanyaDesktop(tk.Tk):
     def __init__(self):
-        super().__init__(); self.title("vanyaOS 27.3"); self.geometry("1100x700"); self.minsize(900,600); self.configure(bg=BG)
+        super().__init__(); self.title("VANYA OS 28 Preview"); self.geometry("1100x700"); self.minsize(900,600); self.configure(bg=BG)
         try:
             self.attributes("-fullscreen", True)
         except Exception:
@@ -321,7 +321,7 @@ class VanyaDesktop(tk.Tk):
         self.lock_overlay = None
         self.lock_clock = None
         self.top=tk.Frame(self,bg=PANEL,height=42); self.top.pack(side="top",fill="x"); self.top.pack_propagate(False)
-        self.brand_label=tk.Label(self.top,text="  vanyaOS 27.3",bg=PANEL,fg=TEXT,font=("Arial",13,"bold")); self.brand_label.pack(side="left",fill="y",pady=10)
+        self.brand_label=tk.Label(self.top,text="  ✦  VANYA OS 28",bg=PANEL,fg=TEXT,font=("Arial",13,"bold")); self.brand_label.pack(side="left",fill="y",pady=10)
         self.user_label=tk.Label(self.top,text="👤 —",bg=PANEL,fg=ACCENT,font=("Arial",11,"bold")); self.user_label.pack(side="left",padx=18)
         self.clock=tk.Label(self.top,bg=PANEL,fg=MUTED,font=("Arial",12)); self.clock.pack(side="right",padx=14)
         self.desktop=tk.Canvas(self,bg=BG,highlightthickness=0,bd=0); self.desktop.pack(fill="both",expand=True)
@@ -340,7 +340,7 @@ class VanyaDesktop(tk.Tk):
         self._hovered_icon = None
         self.desktop.bind("<Motion>", self._desktop_icon_motion, add="+")
         self.desktop.bind("<Leave>", self._desktop_icon_leave, add="+")
-        self.dock=tk.Frame(self,bg="#151a21",height=70,bd=0,highlightthickness=0); self.dock.pack(side="bottom",fill="x"); self.dock.pack_propagate(False)
+        self.dock=tk.Frame(self,bg="#151c26",height=70,bd=0,highlightthickness=0); self.dock.pack(side="bottom",fill="x"); self.dock.pack_propagate(False)
         self.build_windows10_taskbar()
         self.bind("<Command-space>",lambda e:self.vanya_search()); self.bind("<Control-space>",lambda e:self.vanya_search())
         self.bind("<Command-l>",lambda e:self.show_lock_screen()); self.bind("<Control-l>",lambda e:self.show_lock_screen())
@@ -546,6 +546,9 @@ class VanyaDesktop(tk.Tk):
 
     def _taskbar_catalog(self):
         items = [
+            ("assistant", "🧠 Помощник", self.vanya_assistant),
+            ("settings", "⚙️ Настройки", self.settings),
+            ("theme", "🎨 Theme Studio", self.vanya_theme_studio),
             ("all_functions", "🧰 Все функции", self.all_functions),
             ("terminal", "💻 Терминал", self.terminal),
             ("vanya_hub", "🌐 Vanya Hub", self.vanya_hub),
@@ -591,49 +594,34 @@ class VanyaDesktop(tk.Tk):
             pass
 
     def build_windows10_taskbar(self):
-        """Обновлённый современный Dock Vanya OS: стекло, центрированные приложения и аккуратный поиск."""
+        """Панель задач с поиском и закреплёнными приложениями."""
         self.taskbar_pins = self._load_taskbar_pins()
         self.taskbar_catalog = {key: (label, fn) for key, label, fn in self._taskbar_catalog()}
-
-        # Верхняя тонкая подсветка Dock.
-        tk.Frame(self.dock, bg=ACCENT, height=2).place(relx=0, rely=0, relwidth=1)
-
-        start_wrap = tk.Frame(self.dock, bg="#151a21", bd=0, highlightthickness=0, width=50, height=50)
-        start_wrap.place(x=8, rely=0.5, anchor="w")
-        start_wrap.pack_propagate(False)
-        # Label вместо tk.Button: macOS больше не подставляет белый системный фон.
-        start = tk.Label(start_wrap, text="✦", bg="#242b35", fg=TEXT,
-                         font=("Arial", 20, "bold"), cursor="hand2", bd=0,
-                         highlightthickness=0)
-        start.pack(fill="both", expand=True, padx=1, pady=1)
+        self.dock.configure(bg="#151c26", height=64)
+        tk.Frame(self.dock, bg=ACCENT, height=2).pack(side="top", fill="x")
+        start = tk.Label(self.dock, text="✦  Пуск", bg="#28443f", fg=TEXT,
+                         font=("Arial", 12, "bold"), padx=15, pady=10, cursor="hand2")
+        start.pack(side="left", padx=(10, 6), pady=7)
         start.bind("<Button-1>", lambda e: self.start_menu())
-        start.bind("<Enter>", lambda e: start.configure(bg=ACCENT, fg="#07151a"))
-        start.bind("<Leave>", lambda e: start.configure(bg="#242b35", fg=TEXT))
-        start.bind("<Button-3>", lambda e: self._taskbar_context(e, "start_menu"))
-        self._add_tooltip(start, "Пуск")
-
-        search_wrap = tk.Frame(self.dock, bg="#222933", highlightthickness=1, highlightbackground="#3a434e")
-        search_wrap.place(x=62, rely=0.5, anchor="w", width=205, height=40)
-        tk.Label(search_wrap, text="🔎", bg="#222933", fg=MUTED, font=("Arial", 12)).pack(side="left", padx=(10, 3))
-        self.taskbar_search_var = tk.StringVar()
-        self.taskbar_search_entry = tk.Entry(search_wrap, textvariable=self.taskbar_search_var, width=18,
-                                              bg="#222933", fg=TEXT, insertbackground=TEXT, relief="flat", bd=0, font=("Arial", 11))
-        self.taskbar_search_entry.pack(side="left", fill="both", expand=True, padx=(0, 9), ipady=5)
-        self.taskbar_search_entry.insert(0, "Поиск в Vanya OS")
-        self.taskbar_search_entry.config(fg=MUTED)
+        start.bind("<Enter>", lambda e: start.config(bg="#35665c"))
+        start.bind("<Leave>", lambda e: start.config(bg="#28443f"))
+        search_wrap = tk.Frame(self.dock, bg="#222933", highlightthickness=1, highlightbackground="#394756")
+        search_wrap.pack(side="left", padx=(0, 12), pady=10)
+        tk.Label(search_wrap, text="⌕", bg="#222933", fg=ACCENT, font=("Arial", 17)).pack(side="left", padx=(8, 2))
+        self.taskbar_search_var = tk.StringVar(value="Поиск")
+        self.taskbar_search_entry = tk.Entry(search_wrap, textvariable=self.taskbar_search_var,
+            width=13, bg="#222933", fg=MUTED, insertbackground=TEXT, relief="flat", bd=0, font=("Arial", 11))
+        self.taskbar_search_entry.pack(side="left", padx=(0, 8), ipady=5)
         self.taskbar_search_entry.bind("<FocusIn>", self._taskbar_search_focus_in)
         self.taskbar_search_entry.bind("<FocusOut>", self._taskbar_search_focus_out)
         self.taskbar_search_entry.bind("<KeyRelease>", self._taskbar_search_changed)
         self.taskbar_search_entry.bind("<Return>", self._taskbar_search_enter)
-
-        self.taskbar_apps_frame = tk.Frame(self.dock, bg="#151a21")
-        self.taskbar_apps_frame.place(relx=0.5, rely=0.5, anchor="center")
+        self.taskbar_apps_frame = tk.Frame(self.dock, bg="#151c26")
+        self.taskbar_apps_frame.pack(side="left", pady=2)
         self._taskbar_render_pins()
-
-        status = tk.Frame(self.dock, bg="#151a21")
-        status.place(relx=1.0, x=-10, rely=0.5, anchor="e")
-        tk.Label(status, text="●", bg="#151a21", fg=ACCENT, font=("Arial", 9)).pack(side="left", padx=(0, 5))
-        tk.Label(status, text="vanyaOS 27.3", bg="#151a21", fg=MUTED, font=("Arial", 9, "bold")).pack(side="left")
+        status = tk.Label(self.dock, text="●  VANYA OS 28", bg="#151c26", fg=ACCENT,
+                          font=("Arial", 10, "bold"))
+        status.pack(side="right", padx=12)
 
     def _taskbar_render_pins(self):
         for w in self.taskbar_apps_frame.winfo_children():
@@ -645,7 +633,7 @@ class VanyaDesktop(tk.Tk):
                 continue
             label, fn = data
             icon = icons.get(key, label.split(" ", 1)[0] if label else "◉")
-            holder = tk.Frame(self.taskbar_apps_frame, bg="#151a21", width=58, height=58)
+            holder = tk.Frame(self.taskbar_apps_frame, bg="#151c26", width=58, height=58)
             holder.pack(side="left", padx=2)
             holder.pack_propagate(False)
             b = tk.Button(holder, text=icon, command=fn, bg="#202731", fg=TEXT,
@@ -733,9 +721,11 @@ class VanyaDesktop(tk.Tk):
         for key, label, fn in matches:
             row = tk.Frame(self.taskbar_results, bg=CARD, cursor="hand2")
             row.pack(fill="x", padx=4, pady=2)
-            tk.Label(row, text=label, bg=CARD, fg=TEXT, font=("Arial", 10, "bold"), anchor="w").pack(fill="both", expand=True, padx=10, pady=7)
-            row.bind("<Button-1>", lambda e, f=fn: (self._close_taskbar_results(), f()))
-            row.bind("<Button-3>", lambda e, k=key: self._taskbar_context(e, k))
+            label_widget = tk.Label(row, text=label, bg=CARD, fg=TEXT, font=("Arial", 10, "bold"), anchor="w")
+            label_widget.pack(fill="both", expand=True, padx=10, pady=7)
+            for widget in (row, label_widget):
+                widget.bind("<Button-1>", lambda e, f=fn: (self._close_taskbar_results(), f()))
+                widget.bind("<Button-3>", lambda e, k=key: self._taskbar_context(e, k))
 
     def _close_taskbar_results(self):
         w = getattr(self, "taskbar_results", None)
@@ -1711,8 +1701,104 @@ class VanyaDesktop(tk.Tk):
             except Exception as e: write(f"Ошибка: {e}")
         ent.bind("<Return>",run); out.insert("end","Vanya Terminal 20.0\nВведите help для списка команд.\n\n$ "); ent.focus_set()
     def start_menu(self):
-        win=self.new_window("🚀 Пуск",390,500); self.base(win,"🚀 Vanya OS")
-        for t,c in [("📁 Explorer",self.explorer),("📝 Notes",self.notes),("🎮 Games",self.games),("🔎 Search",self.vanya_search),("📊 Task Manager",self.vanya_task_manager),("🎨 Theme Studio",self.vanya_theme_studio),("🧩 App Builder",self.vanya_app_builder),("🕹️ Arcade",self.vanya_arcade),("🛠️ Developer Mode",self.vanya_developer_mode),("🧠 Assistant",self.vanya_assistant),("🧰 Все функции",self.all_functions),("ℹ️ About",self.about)]: self.make_button(win.content,t,lambda f=c:f(),24).pack(pady=4)
+        """Каталог приложений с поиском и закреплёнными ярлыками."""
+        previous = getattr(self, "_launcher_window", None)
+        if previous is not None and not previous._closing:
+            previous.lift_window()
+            return
+        win = self.new_window("✦ Пуск", 680, 510)
+        self._launcher_window = win
+        width = min(680, max(320, self.desktop.winfo_width() - 12))
+        height = min(510, max(250, self.desktop.winfo_height() - 12))
+        win.window_width, win.window_height = width, height
+        win.x, win.y = max(0, (self.desktop.winfo_width()-width)//2), max(0, self.desktop.winfo_height()-height-6)
+        self.desktop.itemconfigure(win.item, width=width, height=height)
+        self.desktop.coords(win.item, win.x, win.y)
+        root = win.content
+        root.configure(bg="#18212d")
+        header = tk.Frame(root, bg="#18212d")
+        header.pack(fill="x", padx=16, pady=(12, 8))
+        tk.Label(header, text="Приложения", bg="#18212d", fg=TEXT,
+                 font=("Arial", 21, "bold")).pack(anchor="w")
+        tk.Label(header, text="VANYA OS  ·  Каталог", bg="#18212d", fg=ACCENT,
+                 font=("Arial", 10)).pack(anchor="w", pady=(2, 0))
+        query = tk.StringVar()
+        entry = tk.Entry(root, textvariable=query, bg="#263344", fg=TEXT,
+                         insertbackground=TEXT, relief="flat", font=("Arial", 13))
+        entry.pack(fill="x", padx=16, pady=(4, 10), ipady=8)
+        tabs = tk.Frame(root, bg="#18212d")
+        tabs.pack(fill="x", padx=16, pady=(0, 8))
+        selected = tk.StringVar(value="Закреплённые")
+        body = tk.Frame(root, bg="#18212d")
+        body.pack(fill="both", expand=True, padx=16, pady=(0, 8))
+        canvas = tk.Canvas(body, bg="#18212d", highlightthickness=0)
+        scroll = tk.Scrollbar(body, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        grid = tk.Frame(canvas, bg="#18212d")
+        grid_item = canvas.create_window(0, 0, window=grid, anchor="nw")
+        grid.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(grid_item, width=e.width))
+        catalog = dict(self.taskbar_catalog)
+        for key, label, fn in [
+            ("assistant", "🧠 Помощник", self.vanya_assistant),
+            ("settings", "⚙️ Настройки", self.settings),
+            ("theme", "🎨 Theme Studio", self.vanya_theme_studio),
+        ]:
+            catalog.setdefault(key, (label, fn))
+        matches = []
+        def launch(key):
+            if key in catalog:
+                win.close()
+                catalog[key][1]()
+        def render(*_):
+            nonlocal matches
+            for child in grid.winfo_children():
+                child.destroy()
+            q = query.get().strip().casefold()
+            tab = selected.get()
+            if q:
+                keys = [k for k, (label, _) in catalog.items() if q in (label+" "+k).casefold()]
+            elif tab == "Закреплённые":
+                keys = list(dict.fromkeys([k for k in self.taskbar_pins if k in catalog] +
+                                          ["assistant", "settings", "theme"]))
+            else:
+                keys = list(catalog)
+            matches = keys
+            if not keys:
+                tk.Label(grid, text="Ничего не найдено", bg="#18212d", fg=MUTED).grid(row=0, column=0, sticky="w", pady=12)
+            columns = 3 if width >= 580 else 2
+            for col in range(columns):
+                grid.columnconfigure(col, weight=1, uniform="apps")
+            for index, key in enumerate(keys):
+                label = catalog[key][0]
+                card = tk.Label(grid, text=label, bg="#263344", fg=TEXT, cursor="hand2",
+                                font=("Arial", 11, "bold"), padx=8, pady=13, anchor="w")
+                card.grid(row=index//columns, column=index%columns, sticky="ew", padx=4, pady=4)
+                card.bind("<Button-1>", lambda e, k=key: launch(k))
+                card.bind("<Enter>", lambda e, w=card: w.config(bg="#354b58"))
+                card.bind("<Leave>", lambda e, w=card: w.config(bg="#263344"))
+                if key in self.taskbar_catalog:
+                    card.bind("<Button-3>", lambda e, k=key: self._taskbar_context(e, k))
+            canvas.yview_moveto(0)
+        def choose(tab):
+            selected.set(tab)
+            query.set("")
+            for name, widget in tab_buttons.items():
+                widget.config(bg="#28443f" if name == tab else "#263344")
+            render()
+        tab_buttons = {}
+        for tab in ("Закреплённые", "Все приложения"):
+            button = tk.Label(tabs, text=tab, bg="#28443f" if tab == selected.get() else "#263344",
+                              fg=TEXT, padx=12, pady=6, cursor="hand2", font=("Arial", 10, "bold"))
+            button.pack(side="left", padx=(0, 6))
+            button.bind("<Button-1>", lambda e, t=tab: choose(t))
+            tab_buttons[tab] = button
+        query.trace_add("write", render)
+        entry.bind("<Return>", lambda e: launch(matches[0]) if matches else None)
+        render()
+        entry.focus_set()
 
     def server_hosting(self):
 
